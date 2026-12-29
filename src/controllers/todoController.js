@@ -1,0 +1,10 @@
+import Joi from 'joi';
+import Todo from '../models/Todo.js';
+import {asyncHandler} from '../utils/asyncHandler.js';
+export const todoSchema=Joi.object({title:Joi.string().min(1).max(160).required(),description:Joi.string().max(2000).allow('').default(''),status:Joi.string().valid('pending','in-progress','completed').default('pending')});
+export const updateTodoSchema=Joi.object({title:Joi.string().min(1).max(160),description:Joi.string().max(2000).allow(''),status:Joi.string().valid('pending','in-progress','completed')}).min(1);
+export const createTodo=asyncHandler(async(req,res)=>{const todo=await Todo.create({...req.body,user:req.user._id});res.status(201).json({success:true,data:todo});});
+export const getTodos=asyncHandler(async(req,res)=>{const todos=await Todo.find({user:req.user._id}).sort({createdAt:-1});res.json({success:true,count:todos.length,data:todos});});
+export const getTodo=asyncHandler(async(req,res)=>{const todo=await Todo.findOne({_id:req.params.id,user:req.user._id});if(!todo)return res.status(404).json({success:false,message:'Todo not found'});res.json({success:true,data:todo});});
+export const updateTodo=asyncHandler(async(req,res)=>{const todo=await Todo.findOneAndUpdate({_id:req.params.id,user:req.user._id},req.body,{new:true,runValidators:true});if(!todo)return res.status(404).json({success:false,message:'Todo not found'});res.json({success:true,data:todo});});
+export const deleteTodo=asyncHandler(async(req,res)=>{const todo=await Todo.findOneAndDelete({_id:req.params.id,user:req.user._id});if(!todo)return res.status(404).json({success:false,message:'Todo not found'});res.json({success:true,message:'Todo deleted'});});

@@ -1,0 +1,2 @@
+import {Router} from 'express';import {protect} from '../middleware/auth.js';import {validate} from '../middleware/validate.js';import {todoSchema,updateTodoSchema,createTodo,getTodos,getTodo,updateTodo,deleteTodo} from '../controllers/todoController.js';
+const r=Router();r.use(protect);r.route('/').post(validate(todoSchema),createTodo).get(getTodos);r.route('/:id').get(getTodo).patch(validate(updateTodoSchema),updateTodo).delete(deleteTodo);export default r;

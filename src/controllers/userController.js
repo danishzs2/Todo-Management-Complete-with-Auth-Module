@@ -1,0 +1,11 @@
+import Joi from 'joi';
+import User from '../models/User.js';
+import {asyncHandler} from '../utils/asyncHandler.js';
+export const profileSchema=Joi.object({name:Joi.string().min(2).max(80).required()});
+export const passwordSchema=Joi.object({currentPassword:Joi.string().required(),newPassword:Joi.string().min(8).required()});
+export const getProfile=asyncHandler(async(req,res)=>res.json({success:true,data:{user:req.user.toSafeJSON()}}));
+export const updateProfile=asyncHandler(async(req,res)=>{req.user.name=req.body.name;await req.user.save();res.json({success:true,data:{user:req.user.toSafeJSON()}});});
+export const changePassword=asyncHandler(async(req,res)=>{const user=await User.findById(req.user._id).select('+password');if(!(await user.comparePassword(req.body.currentPassword)))return res.status(400).json({success:false,message:'Current password is incorrect'});user.password=req.body.newPassword;await user.save();res.json({success:true,message:'Password changed successfully'});});
+export const getAllUsers=asyncHandler(async(req,res)=>{const users=await User.find().sort({createdAt:-1});res.json({success:true,count:users.length,data:users.map(u=>u.toSafeJSON())});});
+export const setUserActive=asyncHandler(async(req,res)=>{if(req.params.id===req.user._id.toString())return res.status(400).json({success:false,message:'You cannot deactivate your own account'});const user=await User.findByIdAndUpdate(req.params.id,{isActive:req.body.isActive},{new:true});if(!user)return res.status(404).json({success:false,message:'User not found'});res.json({success:true,data:{user:user.toSafeJSON()}});});
+export const activeSchema=Joi.object({isActive:Joi.boolean().required()});
